@@ -139,6 +139,21 @@ def test_experiments_run_on_demand(monkeypatch):
         assert at.session_state[flag]
 
 
+def test_the_table_shows_the_evaluations_the_restarts_really_used():
+    at = _run(budget_select=10000)
+    _ok(at)
+    a = ev.analyse(ev.Settings(budget=10000), keep_snapshots=False)
+    assert a.hcr_evaluations > 10000                                   # der erste Abstieg mit vollem Rescan überzieht das Budget
+    table = next(t.value for t in at.table if "HC-Neustarts (voller Rescan)" in t.value.columns)
+    used = f"{a.hcr_evaluations:,}".replace(",", ".")
+    assert used in list(table["HC-Neustarts (voller Rescan)"])
+
+
+def test_the_bound_caption_keeps_its_comma():
+    at = _run(budget_select=10000)
+    assert any("(1-Baum-Schranke, Held-Karp)" in c.value for c in at.caption)
+
+
 def test_footer_and_grenzen_are_present():
     at = _run(budget_select=10000)
     assert any("Diese Demo ist Teil des Portfolios von [Sebastian Hanisch](https://sebastianhanisch.net)" in c.value for c in at.caption)

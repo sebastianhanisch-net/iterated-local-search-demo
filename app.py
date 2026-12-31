@@ -234,7 +234,7 @@ else:
     _render(step, iteration)
 
 if step == 1:
-    st.caption(f"{a.inst.n} Stopps; die untere Schranke der kürzesten Rundtour liegt bei {a.bound:,.0f} km (1-Baum-Schranke, Held-Karp).".replace(",", "."))
+    st.caption(f"{a.inst.n} Stopps; die untere Schranke der kürzesten Rundtour liegt bei {_fmt_int(a.bound)} km (1-Baum-Schranke, Held-Karp).")
 elif step == 2:
     st.caption("Der erste Abstieg optimiert lokal (2-opt), bis die Suche keinen verbessernden Zug mehr findet - wie ein einzelner Hill-Climbing-Abstieg. Ab hier beginnen die Kicks.")
 elif step == 3:
@@ -272,8 +272,8 @@ with d1:
               "Beste Tour": [f"{run.best_length:.1f}", f"{a.gap:.2f} %", _fmt_int(run.evaluations), unit_time(a.seconds)],
               "Letzte Tour": [f"{run.final_length:.1f}", f"{a.final_gap:.2f} %", "–", "–"],
               "Ein Abstieg": [f"{a.hc.length:.1f}", f"{a.hc_gap:.2f} %", _fmt_int(a.hc.evaluations), unit_time(a.hc_seconds)],
-              "HC-Neustarts (voller Rescan)": [f"{T.tour_length(a.hcr_tour, a.D):.1f}", f"{a.hcr_gap:.2f} %", _fmt_int(settings.budget), unit_time(a.hcr_seconds)],
-              "HC-Neustarts (Kandidatenliste + DLB)": [f"{T.tour_length(a.dlbr_tour, a.D):.1f}", f"{a.dlbr_gap:.2f} %", _fmt_int(settings.budget), unit_time(a.dlbr_seconds)]})
+              "HC-Neustarts (voller Rescan)": [f"{T.tour_length(a.hcr_tour, a.D):.1f}", f"{a.hcr_gap:.2f} %", _fmt_int(a.hcr_evaluations), unit_time(a.hcr_seconds)],
+              "HC-Neustarts (Kandidatenliste + DLB)": [f"{T.tour_length(a.dlbr_tour, a.D):.1f}", f"{a.dlbr_gap:.2f} %", _fmt_int(a.dlbr_evaluations), unit_time(a.dlbr_seconds)]})
 with d2:
     st.markdown("**Was gerechnet wurde**")
     st.table({"": ["Lokale Suche", "Störstärke", "Annahme", "Budget", "Iterationen", "Startlösung", "Kreuzungen der besten Tour"],

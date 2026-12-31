@@ -104,6 +104,8 @@ class Analysis:
     dlbr_starts: int
     dlbr_seconds: float
     crossings_end: int
+    hcr_evaluations: int = 0         # tatsächlich verbraucht: der erste Abstieg wird auch über das Budget hinaus zu Ende geführt
+    dlbr_evaluations: int = 0
 
     def gap_of(self, length):
         return 100.0 * (length - self.bound) / self.bound
@@ -148,20 +150,20 @@ def analyse(settings, keep_snapshots=True, with_hc=True):
     seconds = time.perf_counter() - t0
     hc = hc_tour = dlbr_tour = None
     hc_seconds = hcr_seconds = dlbr_seconds = 0.0
-    hcr_starts = dlbr_starts = 0
+    hcr_starts = dlbr_starts = hcr_evaluations = dlbr_evaluations = 0
     if with_hc:
         t0 = time.perf_counter()
         hc = T.descend(D, start, "2opt", "first", keep_steps=False)
         hc_seconds = time.perf_counter() - t0
         t0 = time.perf_counter()
-        hc_tour, hcr_starts, _ = hill_climbing_restarts(D, settings.budget, settings.chain_seed)
+        hc_tour, hcr_starts, hcr_evaluations = hill_climbing_restarts(D, settings.budget, settings.chain_seed)
         hcr_seconds = time.perf_counter() - t0
         cand_hc = cand if cand is not None else DLB.build_candidate_lists(D)
         t0 = time.perf_counter()
-        dlbr_tour, dlbr_starts, _ = dlb_restarts(D, cand_hc, settings.budget, settings.chain_seed)
+        dlbr_tour, dlbr_starts, dlbr_evaluations = dlb_restarts(D, cand_hc, settings.budget, settings.chain_seed)
         dlbr_seconds = time.perf_counter() - t0
     return Analysis(settings, inst, D, bound, start, run, seconds, hc, hc_seconds, hc_tour, hcr_starts, hcr_seconds,
-                     dlbr_tour, dlbr_starts, dlbr_seconds, T.count_crossings(inst.xy, run.best_tour))
+                     dlbr_tour, dlbr_starts, dlbr_seconds, T.count_crossings(inst.xy, run.best_tour), hcr_evaluations, dlbr_evaluations)
 
 
 # --- Urteil ------------------------------------------------------------------------------------------------------------------------------------
