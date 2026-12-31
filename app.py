@@ -139,7 +139,7 @@ with st.sidebar:
     st.button("🎲 Neue Instanz generieren", width="stretch", on_click=randomize_seed, help="Würfelt einen neuen Seed für die Lage der Stopps.")
     chain_seed = st.number_input(
         "Zufalls-Seed der Kette", *bounds("chain_seed_input"), key="chain_seed_input", step=1,
-        help="Steuert die zufällige Startlösung, die Doppelbrücken-Schnittpunkte und die Reihenfolge der Wiederabstiege.",
+        help="Steuert die zufällige Startlösung, die Schnittpunkte der Segmenttausche und die Reihenfolge der Wiederabstiege.",
     )
     st.button("🎲 Neue Kette würfeln", width="stretch", on_click=randomize_chain_seed, help="Würfelt einen neuen Seed für dieselbe Instanz.")
 
@@ -201,7 +201,7 @@ def _render(current_step, it):
             c1.plotly_chart(build_tour(xy, run.snapshots[0]), width="stretch", key="s2_map")
             c2.markdown("**Vor den Kicks**")
             c2.metric("Startlösung", f"{a.start_gap:.1f} %", help="Abstand zur Schranke der Startlösung, vor jeder Optimierung.")
-            c2.metric("Nach dem ersten Abstieg", f"{100 * (run.trace_length[0] - a.bound) / a.bound:.1f} %", help="Abstand zur Schranke, bevor die erste Doppelbrücke angewendet wird.")
+            c2.metric("Nach dem ersten Abstieg", f"{100 * (run.trace_length[0] - a.bound) / a.bound:.1f} %", help="Abstand zur Schranke, bevor der erste Segmenttausch ausgeführt wird.")
         elif current_step == 3:
             st.markdown("**Länge der aktuellen und der besten Tour über die bewerteten Nachbarschaften**")
             st.plotly_chart(build_trace(run.trace_iter, run.trace_length, run.trace_best, a.bound, a.hc.length, T.tour_length(a.hcr_tour, a.D), T.tour_length(a.dlbr_tour, a.D)), width="stretch", key=f"s3_trace_{it}")
