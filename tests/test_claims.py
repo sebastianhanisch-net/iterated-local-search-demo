@@ -63,7 +63,23 @@ def test_full_rescan_restarts_need_about_seventy_four_thousand_evaluations_for_o
     v10, v25, v50, v100 = (cfg(budget=b)["hcr"] for b in (10000, 25000, 50000, 100000))
     assert v10 == pytest.approx(v25, abs=0.05) == pytest.approx(v50, abs=0.05) == pytest.approx(v100, abs=0.05)
     near(v100, 7.88, 0.6)
-    assert cfg(budget=500000)["hcr"] < v100 - 3.0                      # ab 500 Tausend passt ein zweiter Neustart
+    assert cfg(budget=500000)["hcr"] < v100 - 3.0                      # ab 200 Tausend passen weitere Neustarts, die Güte sinkt
+    near(cfg(budget=200000)["hcr"], 4.88, 1.2)
+    assert cfg(budget=200000)["hcr"] < v100 - 2.0
+
+
+def test_iteration_counts_and_strong_kick_named_in_the_texts():
+    near(cfg(budget=10000)["iterations"], 125, 25)                     # "rund 125 Iterationen"
+    near(cfg(budget=2000000)["iterations"], 27000, 3000)               # "rund 27 Tausend Iterationen"
+    near(cfg(budget=10000, n_bridges=8)["gap"], 1.71, 0.6)             # Preset "Zu starke Störung"
+
+
+def test_the_advantage_at_two_hundred_thousand_grows_with_the_size_from_sixty_stops():
+    edges = []
+    for n in (60, 100, 150, 200):
+        row = ev.run_config(ev.Settings(n=n))
+        edges.append(row["dlbr"] - row["gap"])
+    assert edges == sorted(edges) and edges[-1] > edges[0] + 2.0
 
 
 # --- Störstärke -----------------------------------------------------------------------------------------------------------------------------
@@ -78,7 +94,7 @@ def test_three_bridges_beats_both_one_and_eight_at_twenty_five_thousand():
     one = cfg(budget=25000, n_bridges=1)["gap"]
     three = cfg(budget=25000, n_bridges=3)["gap"]
     eight = cfg(budget=25000, n_bridges=8)["gap"]
-    assert three < one and three < eight                               # ein Sweet Spot, keine monotone Kurve
+    assert three < one and three < eight                               # 3 liegt vor 1 und 8, keine monotone Kurve
 
 
 # --- Annahme --------------------------------------------------------------------------------------------------------------------------------

@@ -206,7 +206,7 @@ def run_config(base, seeds=C.SWEEP_SEEDS, chains=C.SWEEP_CHAINS, **changes):
 SWEEP_VALUES = {"budget": (10000, 25000, 50000, 100000, 200000, 500000, 1000000, 2000000), "n_bridges": (1, 2, 3, 5, 8),
                 "accept": ILS.ACCEPT_RULES, "local_search": ILS.LOCAL_SEARCHES, "n": (10, 20, 40, 60, 100, 150, 200),
                 "cluster_share": (0, 25, 50, 75, 100), "start": ("random", "nearest")}
-SWEEP_LABELS = {"budget": "Budget (bewertete Nachbarschaften)", "n_bridges": "Störstärke (Doppelbrücken je Kick)", "accept": "Annahme",
+SWEEP_LABELS = {"budget": "Budget (bewertete Nachbarschaften)", "n_bridges": "Störstärke (Segmenttausche je Kick)", "accept": "Annahme",
                 "local_search": "Lokale Suche", "n": "Stopps", "cluster_share": "Anteil in Gruppen (%)", "start": "Startlösung"}
 
 

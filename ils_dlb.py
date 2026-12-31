@@ -13,8 +13,8 @@ Guete wie der volle Abstieg (~7 % ueber der Schranke) mit rund 650 statt 74 000 
 
 Erweiterung gegenueber hc_dlb.py/sa_dlb.py: der optionale Parameter `touched` seedet die Warteschlange nur mit
 den uebergebenen Knoten (alle anderen starten mit gesetztem Don't-Look-Bit) statt mit allen n Knoten - der
-Mechanismus, der den Wiederabstieg nach einer Doppelbruecken-Stoerung in Iterated Local Search billig macht:
-nur die Umgebung der Stoerung wird neu durchsucht, nicht die ganze Tour. `touched=None` verhaelt sich exakt wie
+Mechanismus, der den Wiederabstieg nach der Stoerung (Segmenttausch) in Iterated Local Search billig macht:
+die Suche beginnt an den Knoten der Stoerung, nicht an allen Knoten. `touched=None` verhaelt sich exakt wie
 das Original (voller Scan ab allen Knoten)."""
 
 from collections import deque

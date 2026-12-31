@@ -3,7 +3,7 @@ Sebastian Hanisch - Operations Research und Machine Learning
 
 Drittes Stück der Trajektorien-Metaheuristiken-Linie der "Konzepte"-Reihe: dieselbe Suche wie die Wurzel (Hill Climbing) und die
 Simulated-Annealing-Demo, auf derselben Lieferrunde - aber statt zu akzeptieren, dass die Tour verlängert wird (Simulated Annealing),
-oder komplett neu zu starten (Hill Climbing mit Neustarts), wird ein bereits gutes lokales Optimum gezielt gestört (Doppelbrücken-Zug)
+oder komplett neu zu starten (Hill Climbing mit Neustarts), wird ein bereits gutes lokales Optimum gezielt gestört (Segmenttausch)
 und neu abgestiegen. Siehe README für die Einordnung.
 
 Lauffähig mit: streamlit run app.py
@@ -60,8 +60,8 @@ def _fmt_int(x):
 st.title("🌉 Iterated Local Search – eine Lieferrunde, die ein gutes Optimum stört statt es wegzuwerfen")
 st.markdown(
     """
-**Hill Climbing mit Neustarts** wirft eine fertige Tour weg und fängt komplett neu an, sobald kein Zug mehr verbessert. **Iterated Local Search** (ILS) tut das Gegenteil: es **stört** eine bereits gute Tour gezielt (ein **Doppelbrücken-Zug** – eine Umordnung, die kein einzelner 2-opt-Zug rückgängig machen kann) und
-steigt von dort **neu ab**. Der Großteil der Tour bleibt dabei erhalten; nur die Umgebung der Störung muss neu optimiert werden – das macht jede Iteration billig, wenn die lokale Suche das ausnutzt (Kandidatenliste + Don't-Look-Bits, nicht der volle Rescan).
+**Hill Climbing mit Neustarts** wirft eine fertige Tour weg und fängt komplett neu an, sobald kein Zug mehr verbessert. **Iterated Local Search** (ILS) tut das Gegenteil: es **stört** eine bereits gute Tour gezielt (ein **Segmenttausch**: zwei benachbarte Tourstücke tauschen den Platz, drei Kanten ändern sich; kein einzelner 2-opt-Zug kann das rückgängig machen) und
+steigt von dort **neu ab**. Der Großteil der Tour bleibt dabei erhalten; die Suche beginnt an der Störung – das macht jede Iteration billig, wenn die lokale Suche das ausnutzt (Kandidatenliste + Don't-Look-Bits, nicht der volle Rescan).
 Angenommen wird die neue Tour nur, wenn sie mindestens so kurz ist wie die vorige; sonst geht es von der alten aus weiter. Lohnt sich Wiederverwenden gegenüber Wegwerfen – bei gleichem Bewertungsbudget? Das misst diese Demo, gegen dieselbe untere Schranke wie die Geschwister-Demos.
 """
 )
@@ -75,12 +75,12 @@ st.caption(
 with st.expander("So funktioniert Iterated Local Search", expanded=True):
     st.markdown(
         """
-1. **Erster Abstieg.** Aus der Startlösung wird ganz normal lokal optimiert (2-opt), bis kein Zug mehr verbessert – wie beim Hill Climbing.
-2. **Doppelbrücken-Zug.** Drei zufällige Schnittpunkte teilen die Tour in vier Stücke; zwei mittlere Stücke tauschen den Platz. Das ändert mindestens drei Kanten gleichzeitig – anders als ein zufälliger 2-opt-"Kick" lässt sich das durch **keinen einzelnen** 2-opt-Zug rückgängig machen (geprüft: siehe Tests).
-   Die **Störstärke** ist die Zahl der nacheinander ausgeführten Doppelbrücken.
-3. **Wiederabstieg.** Nur die Umgebung der Störung wird neu durchsucht (Kandidatenliste + Don't-Look-Bits), nicht die ganze Tour – das macht jede Iteration billig. Zum Vergleich lässt sich auch der volle Rescan wählen (langsam, siehe Experiment).
+1. **Erster Abstieg.** Aus der Startlösung wird ganz normal lokal optimiert (2-opt), bis die Suche keinen verbessernden Zug mehr findet – wie beim Hill Climbing. Mit Kandidatenliste ist das Ergebnis nicht immer ein volles 2-opt-Optimum.
+2. **Segmenttausch.** Drei zufällige Schnittpunkte teilen die Tour in vier Stücke; die beiden mittleren tauschen den Platz. Das ändert drei Kanten gleichzeitig – anders als ein zufälliger 2-opt-"Kick" lässt sich das durch **keinen einzelnen** 2-opt-Zug rückgängig machen (geprüft: siehe Tests). Die klassische Doppelbrücke der Literatur ändert vier Kanten; sie ist hier nicht gebaut.
+   Die **Störstärke** ist die Zahl der nacheinander ausgeführten Tausche.
+3. **Wiederabstieg.** Die Suche startet an den Endpunkten der neuen Kanten (Kandidatenliste + Don't-Look-Bits), nicht an allen Stopps – das macht jede Iteration billig. Zum Vergleich lässt sich auch der volle Rescan wählen (langsam, siehe Experiment).
 4. **Annahme.** Ist die neue Tour mindestens so kurz wie die vorige, wird sie übernommen; sonst geht es von der vorigen aus weiter. Gemerkt wird immer die kürzeste je besuchte Tour.
-5. **Bewertung.** Der Abstand zur **1-Baum-Schranke** (Held-Karp), wie in den Geschwister-Demos. Verglichen wird mit **Hill Climbing mit Neustarts** bei gleichem Bewertungsbudget – in zwei Varianten: voller Rescan (Kontinuität mit der Wurzel-Demo) und Kandidatenliste + DLB (die **faire** Vergleichsgröße, da ILS dieselbe lokale Suche nutzt).
+5. **Bewertung.** Der Abstand zur **1-Baum-Schranke** (Held-Karp), wie in den Geschwister-Demos. Verglichen wird mit **Hill Climbing mit Neustarts** bei gleichem Bewertungsbudget (der erste Abstieg wird zu Ende geführt, auch wenn er es überzieht) – in zwei Varianten: voller Rescan (Kontinuität mit der Wurzel-Demo) und Kandidatenliste + DLB (die **faire** Vergleichsgröße, wenn ILS ebenfalls Kandidatenliste + DLB nutzt, die Voreinstellung).
         """
     )
 
@@ -112,13 +112,13 @@ with st.sidebar:
     )
     local_search = st.selectbox(
         "Lokale Suche", list(C.LOCAL_SEARCH_LABELS), key="local_search_select", format_func=lambda k: C.LOCAL_SEARCH_LABELS[k],
-        help="Wie der Wiederabstieg nach einer Störung sucht. Kandidatenliste + Don't-Look-Bits durchsucht nur die Umgebung der Störung (schnell: 0.64 % über der Schranke bei 200 Tausend Vorschlägen, rund 2744 Iterationen); "
-             "der volle Rescan bewertet nach jedem Zug wieder alle Nachbarn (langsam: 3.58 % bei nur rund 12 Iterationen). Der Unterschied ist keine Nebensache - ohne Kandidatenliste lohnt sich Iterated Local Search kaum.",
+        help="Wie der Wiederabstieg nach einer Störung sucht. Kandidatenliste + Don't-Look-Bits beginnt an der Störung (schnell: 0.64 % über der Schranke bei 200 Tausend Vorschlägen, rund 2744 Iterationen); "
+             "der volle Rescan bewertet nach jedem Zug wieder alle Nachbarn (langsam: 3.58 % bei nur rund 12 Iterationen). Der Unterschied ist keine Nebensache - ohne Kandidatenliste passen nur wenige Iterationen ins Budget.",
     )
     n_bridges = st.slider(
-        "Störstärke (Doppelbrücken je Kick)", C.N_BRIDGES_MIN, C.N_BRIDGES_MAX, key="n_bridges_slider",
-        help="Wie viele Doppelbrücken-Züge nacheinander je Kick ausgeführt werden. Bei 25 Tausend Vorschlägen liegt die beste Tour bei 1 Doppelbrücke 1.03 %, bei 2: 0.85 %, bei 3: 0.78 % (bestes gemessen), bei 5: 0.87 %, bei 8: 1.11 % über der Schranke - "
-             "ein Sweet Spot bei 2-3, nicht beim literaturüblichen Standardwert 1 und nicht bei starken Störungen (jede Iteration kostet dann mehr, es passen weniger ins Budget).",
+        "Störstärke (Segmenttausche je Kick)", C.N_BRIDGES_MIN, C.N_BRIDGES_MAX, key="n_bridges_slider",
+        help="Wie viele Segmenttausche nacheinander je Kick ausgeführt werden. Bei 25 Tausend Vorschlägen liegt die beste Tour bei 1 Tausch 1.03 %, bei 2: 0.85 %, bei 3: 0.78 % (bestes gemessen), bei 5: 0.87 %, bei 8: 1.11 % über der Schranke - "
+             "1 bis 3 liegen nah beieinander, 8 ist schlechter (jede Iteration kostet dann mehr, es passen weniger ins Budget).",
     )
     accept = st.selectbox(
         "Annahme", list(C.ACCEPT_LABELS), key="accept_select", format_func=lambda k: C.ACCEPT_LABELS[k],
@@ -129,11 +129,11 @@ with st.sidebar:
         "Budget (bewertete Nachbarschaften)", options=list(C.BUDGETS), key="budget_select", format_func=_fmt_int,
         help="Wie viele Nachbarschaften insgesamt bewertet werden (bei Kandidatenliste + DLB ein geprüftes Kandidatenpaar, beim vollen Rescan ein bewerteter Nachbar). Bei 10 / 25 / 50 / 100 / 200 Tausend / 0.5 / 1 / 2 Millionen liegt die beste Tour "
              "1.36 / 1.03 / 0.79 / 0.70 / 0.64 / 0.60 / 0.58 / 0.58 % über der Schranke; Hill Climbing mit Neustarts (Kandidatenliste + DLB, faire Vergleichsgröße) 2.35 / 1.37 / 0.97 / 0.78 / 0.68 / 0.61 / 0.59 / 0.58 %. "
-             "Der Vorsprung von Iterated Local Search ist bei knappem Budget am größten und schrumpft mit wachsendem Budget fast auf null.",
+             "Auf den fünf Testinstanzen ist der Vorsprung von Iterated Local Search bei knappem Budget am größten und schrumpft mit wachsendem Budget fast auf null.",
     )
     start = st.radio(
         "Startlösung", list(C.START_LABELS), key="start_radio", format_func=lambda k: C.START_LABELS[k], horizontal=True,
-        help="Zufällige Reihenfolge oder Nächster Nachbar. Der erste Abstieg und die vielen folgenden Kicks vergessen die Startlösung schnell: kein messbarer Unterschied bei der besten Tour.",
+        help="Zufällige Reihenfolge oder Nächster Nachbar. Nach 200 Tausend Vorschlägen ist bei der besten Tour kein Einfluss der Startlösung messbar.",
     )
     seed = st.number_input("Zufalls-Seed der Instanz", *bounds("seed_input"), key="seed_input", step=1)
     st.button("🎲 Neue Instanz generieren", width="stretch", on_click=randomize_seed, help="Würfelt einen neuen Seed für die Lage der Stopps.")
@@ -155,6 +155,8 @@ run = a.run
 xy = a.inst.xy
 code = verdict(a)
 data_key = settings
+fair = settings.local_search == "dlb"                  # die Neustarts mit Kandidatenliste + DLB vergleichen nur dann dieselbe lokale Suche
+fair_note = ", fairer Vergleich" if fair else ", andere lokale Suche als ILS"
 
 # --- Iterated Local Search in Aktion ---------------------------------------------------------------------------------------------------------
 
@@ -209,7 +211,7 @@ def _render(current_step, it):
             c1, c2 = st.columns(2)
             c1.markdown(f"**Iterated Local Search: beste Tour** – {a.gap:.1f} % über der Schranke")
             c1.plotly_chart(build_tour(xy, run.best_tour), width="stretch", key="s4_ils")
-            c2.markdown(f"**Hill Climbing mit Neustarts (Kandidatenliste + DLB)** ({a.dlbr_starts} Abstiege, gleiches Budget, fairer Vergleich) – {a.dlbr_gap:.1f} % über der Schranke")
+            c2.markdown(f"**Hill Climbing mit Neustarts (Kandidatenliste + DLB)** ({a.dlbr_starts} Abstiege, gleiches Budget{fair_note}) – {a.dlbr_gap:.1f} % über der Schranke")
             c2.plotly_chart(build_tour(xy, a.dlbr_tour), width="stretch", key="s4_hc")
 
 
@@ -234,7 +236,7 @@ else:
 if step == 1:
     st.caption(f"{a.inst.n} Stopps; die untere Schranke der kürzesten Rundtour liegt bei {a.bound:,.0f} km (1-Baum-Schranke, Held-Karp).".replace(",", "."))
 elif step == 2:
-    st.caption("Der erste Abstieg optimiert lokal (2-opt), bis kein Zug mehr verbessert - wie ein einzelner Hill-Climbing-Abstieg. Ab hier beginnen die Kicks.")
+    st.caption("Der erste Abstieg optimiert lokal (2-opt), bis die Suche keinen verbessernden Zug mehr findet - wie ein einzelner Hill-Climbing-Abstieg. Ab hier beginnen die Kicks.")
 elif step == 3:
     st.caption(f"{_fmt_int(run.evaluations)} bewertete Nachbarschaften in {run.iterations} Iterationen; angenommen wurden {a.accept_rate:.0%} davon. Die aktuelle Tour (blau) folgt der besten (rot), solange 'nur besser' angenommen wird.")
 else:
@@ -252,15 +254,15 @@ st.caption(
 m1, m2, m3, m4 = st.columns(4)
 m1.metric("Beste Tour", f"{a.gap:.1f} %", delta=f"letzte Tour {a.final_gap:.1f} %", delta_color="off", help="Abstand zur Schranke der kürzesten je besuchten Tour; im Delta der der letzten Tour der Kette.")
 m2.metric("Ein Hill-Climbing-Abstieg", f"{a.hc_gap:.1f} %", delta=f"{_fmt_int(a.hc.evaluations)} Bewertungen", delta_color="off", help="Ein Abstieg (voller Rescan) aus derselben Startlösung.")
-m3.metric("HC-Neustarts (Kandidatenliste + DLB)", f"{a.dlbr_gap:.1f} %", delta=f"{a.dlbr_starts} Abstiege, fairer Vergleich", delta_color="off", help="So viele Abstiege mit derselben lokalen Suche, wie ins Budget passen; die beste Tour zählt.")
+m3.metric("HC-Neustarts (Kandidatenliste + DLB)", f"{a.dlbr_gap:.1f} %", delta=f"{a.dlbr_starts} Abstiege{fair_note}", delta_color="off", help="So viele Abstiege mit Kandidatenliste + DLB, wie ins Budget passen; die beste Tour zählt." + ("" if fair else " ILS nutzt hier den vollen Rescan: der Vergleich mischt zwei lokale Suchen."))
 m4.metric("Angenommene Iterationen", f"{a.accept_rate:.0%}", delta=f"{run.accepted} von {run.iterations}", delta_color="off", help="Anteil der Kicks, deren Wiederabstieg mindestens so kurz wie die vorige Tour war.")
 
 if code == "beats_hc":
-    st.success(f"✅ Besser als Hill Climbing mit Neustarts (Kandidatenliste + DLB, fairer Vergleich bei gleichem Budget): {a.gap:.1f} % über der Schranke gegen {a.dlbr_gap:.1f} % ({a.dlbr_starts} Abstiege). Die Wiederverwendung eines guten Optimums schlägt den Neustart. Andere Ketten streuen um dieses Ergebnis.")
+    st.success(f"✅ Besser als Hill Climbing mit Neustarts (Kandidatenliste + DLB{fair_note}, gleiches Budget): {a.gap:.1f} % über der Schranke gegen {a.dlbr_gap:.1f} % ({a.dlbr_starts} Abstiege). Die Wiederverwendung eines guten Optimums schlägt den Neustart. Andere Ketten streuen um dieses Ergebnis.")
 elif code == "comparable":
     st.info(f"ℹ️ Gleichauf: Iterated Local Search {a.gap:.1f} %, Hill Climbing mit Neustarts (Kandidatenliste + DLB) {a.dlbr_gap:.1f} % über der Schranke. Bei großem Budget holen die Neustarts auf; eine andere Kette kann das Bild drehen.")
 else:
-    st.warning(f"⚠️ Hill Climbing mit Neustarts (Kandidatenliste + DLB) ist besser: {a.dlbr_gap:.1f} % gegen {a.gap:.1f} % über der Schranke bei gleichem Budget ({a.dlbr_starts} Abstiege). Beim vollen Rescan als lokale Suche lohnt sich die Wiederverwendung nicht - und eine einzelne Kette kann Pech haben.")
+    st.warning(f"⚠️ Hill Climbing mit Neustarts (Kandidatenliste + DLB) ist besser: {a.dlbr_gap:.1f} % gegen {a.gap:.1f} % über der Schranke bei gleichem Budget ({a.dlbr_starts} Abstiege). " + ("Eine einzelne Kette kann Pech haben." if fair else "ILS nutzt hier den vollen Rescan, die Neustarts Kandidatenliste + DLB: verglichen werden zwei verschiedene lokale Suchen."))
 
 d1, d2 = st.columns(2)
 with d1:
@@ -295,7 +297,7 @@ if (sweep_param, base_sweep) in st.session_state.get("sweep_done", set()):
     labels = {"accept": C.ACCEPT_LABELS, "local_search": C.LOCAL_SEARCH_LABELS, "start": C.START_LABELS}.get(sweep_param)
     st.plotly_chart(build_sweep(rows_sweep, SWEEP_LABELS[sweep_param], categorical=categorical, key_labels=labels), width="stretch", key="sweep_chart")
     st.caption("Mittel und Streuung (Band bzw. Balken) über 5 feste Instanzen (Seeds 100000–100004, getrennt vom Seed oben) mit je drei Ketten; alle anderen Regler wie in der Seitenleiste. "
-               "Die Streuung ist die Standardabweichung der Läufe, nicht des Mittels. Gestrichelt: ein Hill-Climbing-Abstieg; gepunktet: Hill Climbing mit Neustarts (Kandidatenliste + DLB, fairer Vergleich).")
+               "Die Streuung ist die Standardabweichung der Läufe, nicht des Mittels. Gestrichelt: ein Hill-Climbing-Abstieg; gepunktet: Hill Climbing mit Neustarts (Kandidatenliste + DLB" + fair_note + ").")
 
 st.markdown("---")
 
@@ -310,22 +312,22 @@ if st.session_state.get("budget_on"):
     st.plotly_chart(build_budget(rows_b), width="stretch", key="budget_chart")
     st.table({"Budget": [_fmt_int(r["value"]) for r in rows_b], "ILS (%)": [f"{r['gap']:.2f}" for r in rows_b],
               "HC-Neustarts, Kandidatenliste+DLB (%)": [f"{r['dlbr']:.2f}" for r in rows_b], "HC-Neustarts, voller Rescan (%)": [f"{r['hcr']:.2f}" for r in rows_b]})
-    st.caption("Mittel über 5 feste Instanzen × 3 Ketten (60 Stopps, 1 Doppelbrücke, Kandidatenliste + DLB). Bei 10 Tausend Vorschlägen: ILS **1.36 %**, Neustarts mit derselben lokalen Suche **2.35 %** - der Vorsprung der Wiederverwendung ist hier am größten. "
+    st.caption("Zahlen im Text für die Voreinstellung (60 Stopps, 1 Segmenttausch, Kandidatenliste + DLB), Mittel über 5 feste Instanzen × 3 Ketten; das Diagramm folgt der Seitenleiste. Bei 10 Tausend Vorschlägen: ILS **1.36 %**, Neustarts mit derselben lokalen Suche **2.35 %** - der Vorsprung der Wiederverwendung ist hier am größten. "
                "Er schrumpft mit wachsendem Budget (200 Tausend: 0.64 gegen 0.68 %) und verschwindet ab etwa 500 Tausend fast ganz (0.60 gegen 0.61 %, 2 Millionen: 0.58 gegen 0.58 %) - ab genug Neustarts holt der Neustart die Wiederverwendung ein, weil beide dieselbe billige lokale Suche nutzen. "
                "Gegen den vollen Rescan (die bewusst einfache Variante der Wurzel-Demo) gewinnt ILS bei jedem Budget deutlich - das ist aber, wie schon bei Simulated Annealing gelernt, vor allem ein Beleg für Kandidatenliste + DLB, nicht spezifisch für Iterated Local Search (siehe das Experiment unten).")
 
 st.markdown("---")
 
-st.subheader("🔬 Störstärke: zu schwach, zu stark, oder ein Sweet Spot?")
+st.subheader("🔬 Störstärke: wie stark soll der Kick sein?")
 if st.button("Störstärke 1 bis 8 bei knappem Budget durchfahren (dauert etwa 20 Sekunden)", key="bridges_start"):
     st.session_state["bridges_on"] = True
 if st.session_state.get("bridges_on"):
     with st.spinner("Rechne 5 Störstärken × 5 Instanzen × 3 Ketten..."):
         rows_nb = _sweep("n_bridges", replace(base_sweep, budget=25000))
     st.plotly_chart(build_sweep(rows_nb, SWEEP_LABELS["n_bridges"]), width="stretch", key="bridges_chart")
-    st.table({"Doppelbrücken je Kick": [f"{r['value']}" for r in rows_nb], "ILS (%)": [f"{r['gap']:.2f}" for r in rows_nb], "Iterationen": [f"{r['iterations']:.0f}" for r in rows_nb]})
-    st.caption("Mittel über 5 feste Instanzen × 3 Ketten, 25 Tausend Vorschläge (60 Stopps, Kandidatenliste + DLB): 1 Doppelbrücke **1.03 %**, 2: 0.85 %, 3: **0.78 %** (bestes gemessen), 5: 0.87 %, 8: **1.11 %** über der Schranke. "
-               "Ein Sweet Spot bei 2-3, nicht bei 1 (dem literaturüblichen Standardwert) - schwache Störungen machen kaum Fortschritt je Iteration, starke kosten mehr Bewertungen je Iteration (weniger Iterationen passen ins Budget), ohne die Güte je Iteration entsprechend zu verbessern.")
+    st.table({"Segmenttausche je Kick": [f"{r['value']}" for r in rows_nb], "ILS (%)": [f"{r['gap']:.2f}" for r in rows_nb], "Iterationen": [f"{r['iterations']:.0f}" for r in rows_nb]})
+    st.caption("Zahlen im Text für die Voreinstellung: Mittel über 5 feste Instanzen × 3 Ketten, 25 Tausend Vorschläge (60 Stopps, Kandidatenliste + DLB): 1 Tausch **1.03 %**, 2: 0.85 %, 3: **0.78 %** (bestes gemessen), 5: 0.87 %, 8: **1.11 %** über der Schranke. "
+               "1 bis 3 liegen nah beieinander, 8 ist schlechter - starke Störungen kosten mehr Bewertungen je Iteration, es passen weniger Iterationen ins Budget.")
 
 st.markdown("---")
 
@@ -336,7 +338,7 @@ if st.session_state.get("accept_on"):
     with st.spinner("Rechne beide Annahmeregeln × 5 Instanzen × 3 Ketten..."):
         rows_acc = _sweep("accept", base_sweep)
     st.table({"Annahme": [C.ACCEPT_LABELS[r["value"]] for r in rows_acc], "Beste Tour (%)": [f"{r['gap']:.2f}" for r in rows_acc], "Letzte Tour (%)": [f"{r['final']:.2f}" for r in rows_acc]})
-    st.caption("Mittel über 5 feste Instanzen × 3 Ketten (200 Tausend Vorschläge). 'Nur besser': beste **0.64 %**, letzte **0.64 %** - identisch, die Kette verlässt ein einmal erreichtes Optimum nie wieder. "
+    st.caption("Zahlen im Text für die Voreinstellung: Mittel über 5 feste Instanzen × 3 Ketten (200 Tausend Vorschläge). 'Nur besser': beste **0.64 %**, letzte **0.64 %** - identisch, die aktuelle Tour wird nie länger. "
                "'Immer annehmen' (Random Walk über lokale Optima): beste **0.67 %** (kaum schlechter - die beste Tour wird weiterhin gemerkt), letzte **14.18 %** (!) - ohne die Annahmeregel wandert die Kette weit von jeder guten Tour weg. "
                "Die Annahmeregel kostet nichts bei der besten Tour, entscheidet aber vollständig darüber, wo die Kette am Ende steht.")
 
@@ -349,8 +351,8 @@ if st.session_state.get("ls_on"):
     with st.spinner("Rechne beide lokalen Suchen × 5 Instanzen × 3 Ketten..."):
         rows_ls = _sweep("local_search", base_sweep)
     st.table({"Lokale Suche": [C.LOCAL_SEARCH_LABELS[r["value"]] for r in rows_ls], "Beste Tour (%)": [f"{r['gap']:.2f}" for r in rows_ls], "Iterationen": [f"{r['iterations']:.0f}" for r in rows_ls]})
-    st.caption("Mittel über 5 feste Instanzen × 3 Ketten (200 Tausend Vorschläge, 1 Doppelbrücke). Kandidatenliste + DLB: **0.64 %** bei rund **2744** Iterationen; voller Rescan: **3.58 %** bei nur rund **12** Iterationen - der Abstand zur Schranke ist gut 5-mal so groß, die Zahl der Iterationen rund 230-mal kleiner. "
-               "Iterated Local Search lebt davon, dass ein Wiederabstieg billig ist; ohne Kandidatenliste ist er das nicht, und die Wiederverwendung bringt kaum noch etwas gegenüber einem Neustart.")
+    st.caption("Zahlen im Text für die Voreinstellung: Mittel über 5 feste Instanzen × 3 Ketten (200 Tausend Vorschläge, 1 Segmenttausch). Kandidatenliste + DLB: **0.64 %** bei rund **2744** Iterationen; voller Rescan: **3.58 %** bei nur rund **12** Iterationen - der Abstand zur Schranke ist gut 5-mal so groß, die Zahl der Iterationen rund 230-mal kleiner. "
+               "Iterated Local Search lebt davon, dass ein Wiederabstieg billig ist; ohne Kandidatenliste ist er das nicht, und die Güte fällt deutlich zurück. Neustarts mit demselben vollen Rescan liegen mit 4.88 % trotzdem hinter ILS.")
 
 st.markdown("---")
 
@@ -375,7 +377,7 @@ if st.session_state.get("scaling_on"):
     with st.spinner("Rechne 6 Größen × 2 Budgetregeln × 5 Instanzen × 3 Ketten..."):
         sc = _scaling(replace(base_sweep, n=C.DEFAULT_N))
     st.plotly_chart(build_scaling(sc), width="stretch", key="scaling_chart")
-    st.caption("Mittel über 5 feste Instanzen × 3 Ketten (Einstellungen wie in der Seitenleiste außer Stopps und Budget); zum Vergleich Hill Climbing mit Neustarts (voller Rescan, wie in der Wurzel-Demo).")
+    st.caption("Mittel über 5 feste Instanzen × 3 Ketten (Einstellungen wie in der Seitenleiste außer Stopps und Budget). Die beiden Linien zeigen Iterated Local Search mit den zwei Budgetregeln.")
 
 st.markdown("---")
 
@@ -386,11 +388,11 @@ st.markdown(
     """
 | Annahme | Was passiert, wenn sie verletzt ist | Wer setzt an |
 |---|---|---|
-| **Die lokale Suche ist billig** | Ohne Kandidatenliste + DLB (voller Rescan): **3.58 %** über der Schranke bei nur rund 12 Iterationen statt 0.64 % bei rund 2744 (200 Tausend Vorschläge) - die Wiederverwendung bringt fast nichts mehr. | Kein Nachfolger nötig - die Lehre gilt für jede iterative Metaheuristik, die viele billige Wiederabstiege braucht (**VNS**, **ALNS**, **Tabu Search**) |
-| **Die Störstärke passt** | Zu schwach (1 Doppelbrücke, 25 Tausend Vorschläge): 1.03 %. Zu stark (8): **1.11 %**. Am besten: 2-3 Doppelbrücken (**0.78 %**) - ein Sweet Spot, keine monotone Kurve. | **VNS** (Störstärke steigt systematisch statt fest gewählt zu werden) |
+| **Die lokale Suche ist billig** | Ohne Kandidatenliste + DLB (voller Rescan): **3.58 %** über der Schranke bei nur rund 12 Iterationen statt 0.64 % bei rund 2744 (200 Tausend Vorschläge) - die Güte fällt deutlich zurück (Neustarts mit vollem Rescan: 4.88 %). | Kein Nachfolger nötig - die Lehre gilt für jede iterative Metaheuristik, die viele billige Wiederabstiege braucht (**VNS**, **ALNS**, **Tabu Search**) |
+| **Die Störstärke passt** | 25 Tausend Vorschläge: 1 Segmenttausch 1.03 %, 8 Tausche **1.11 %**, am niedrigsten 3 (**0.78 %**) - 1 bis 3 liegen nah beieinander, keine monotone Kurve. | **VNS** (Störstärke steigt systematisch statt fest gewählt zu werden) |
 | **Die Annahmeregel filtert** | "Immer annehmen": beste Tour kaum schlechter (0.67 % gegen 0.64 %), aber die letzte Tour der Kette **14.18 %** statt 0.64 % - ein Random Walk verlässt gute Touren wieder. | **Simulated Annealing** (probabilistische statt harte Annahme), **Tabu Search** (Gedächtnis gegen Rückwege) |
-| **Das Budget reicht für viele Iterationen** | Bei 10 Tausend Vorschlägen (rund 125 Iterationen) ist der Vorsprung vor Neustarts am größten (1.36 gegen 2.35 %); bei 2 Millionen (viele Zehntausend Iterationen) verschwindet er fast (0.58 gegen 0.58 %). | **ALNS** (lernt, welcher Umbau sich lohnt, statt blind zu kicken) |
-| **Die Störung ist strukturell, nicht zufällig** | Ein zufälliger 2-opt-"Kick" würde der nachfolgende 2-opt-Abstieg oft sofort rückgängig machen; die Doppelbrücke lässt sich durch keinen einzelnen 2-opt-Zug rückgängig machen (geprüft). | **Lin-Kernighan** (chained LK = ILS mit LK als innerer Suche statt 2-opt) |
+| **Das Budget reicht für viele Iterationen** | Bei 10 Tausend Vorschlägen (rund 125 Iterationen) ist der Vorsprung vor Neustarts am größten (1.36 gegen 2.35 %); bei 2 Millionen (rund 27 Tausend Iterationen) verschwindet er fast (0.58 gegen 0.58 %). | **ALNS** (lernt, welcher Umbau sich lohnt, statt blind zu kicken) |
+| **Die Störung ist strukturell, nicht zufällig** | Einen zufälligen 2-opt-"Kick" würde der nachfolgende 2-opt-Abstieg oft sofort rückgängig machen; der Segmenttausch lässt sich durch keinen einzelnen 2-opt-Zug rückgängig machen (geprüft). | **Lin-Kernighan** (chained LK = ILS mit LK als innerer Suche statt 2-opt) |
 """
 )
 st.caption(
@@ -405,19 +407,19 @@ with st.expander("📐 Mathematische Formulierung"):
         r"""
 **Problem.** Kürzeste Rundtour über $N = n+1$ Knoten mit euklidischen Entfernungen $d_{ij}$; $L(\pi)$ ist die Länge einer Tour $\pi$.
 
-**Doppelbrücken-Zug.** Drei Schnittpunkte $1 \le p_1 < p_2 < p_3 \le N-1$ teilen $\pi$ in vier Stücke $S_1, S_2, S_3, S_4$ (zyklisch, $S_1$ vorn). Die Störung setzt sie als $S_1, S_3, S_2, S_4$ neu zusammen. Mindestlänge 2 je Stück (bei ausreichend großem $N$) verhindert, dass der Zug zu einem einzelnen 2-opt-Zug entartet
+**Segmenttausch.** Drei Schnittpunkte $1 \le p_1 < p_2 < p_3 \le N-1$ teilen $\pi$ in vier Stücke $S_1, S_2, S_3, S_4$ (zyklisch, $S_1$ vorn). Die Störung setzt sie als $S_1, S_3, S_2, S_4$ neu zusammen; dabei ändern sich drei Kanten (die klassische Doppelbrücke wäre $S_1, S_4, S_3, S_2$ mit vier geänderten Kanten). Mindestlänge 2 je Stück (bei ausreichend großem $N$) verhindert, dass der Zug zu einem einzelnen 2-opt-Zug entartet
 (beide mittleren Stücke der Länge 1 wären ein einfacher Knotentausch).
 
-**Iteration.** $\pi' = \text{Kick}(\pi)$, dann $\pi'' = \text{LocalSearch}(\pi')$ (2-opt bis zum lokalen Optimum, mit Kandidatenliste + Don't-Look-Bits nur um die vom Kick betroffenen Knoten). Angenommen: $\pi \leftarrow \pi''$ falls $L(\pi'') \le L(\pi)$, sonst bleibt $\pi$ unverändert. Gemerkt wird $\arg\min L$ über alle je besuchten $\pi''$.
+**Iteration.** $\pi' = \text{Kick}(\pi)$, dann $\pi'' = \text{LocalSearch}(\pi')$ (2-opt, bis die Suche keinen verbessernden Zug mehr findet; mit Kandidatenliste + Don't-Look-Bits beginnend an den vom Kick betroffenen Knoten, nicht immer ein volles 2-opt-Optimum). Angenommen: $\pi \leftarrow \pi''$ falls $L(\pi'') \le L(\pi)$, sonst bleibt $\pi$ unverändert. Gemerkt wird $\arg\min L$ über alle je besuchten $\pi''$.
 
 **Kandidatenliste + Don't-Look-Bits.** Wie in der Hill-Climbing-Demo: für jeden Knoten die $k=5$ nächsten Nachbarn, sortiert; die Suche nach einem verbessernden 2-opt-Zug bricht ab, sobald der nächste Kandidat weiter entfernt ist als die zu entfernende Kante (Bentley 1992; Johnson & McGeoch). Nach einem Kick startet die Warteschlange nur mit den
 Endpunkten der neuen Kanten, nicht mit allen $N$ Knoten - das macht den Wiederabstieg billig.
 
-**Kennzahl.** Abstand zur Schranke $= 100 \cdot (L - w)/w$ mit der 1-Baum-Schranke $w$. **Hill Climbing mit Neustarts**, zwei Varianten bei gleichem Budget: voller Rescan (Kontinuität mit der Wurzel-Demo) und Kandidatenliste + DLB (fairer Vergleich, da ILS dieselbe lokale Suche nutzt).
+**Kennzahl.** Abstand zur Schranke $= 100 \cdot (L - w)/w$ mit der 1-Baum-Schranke $w$. **Hill Climbing mit Neustarts**, zwei Varianten bei gleichem Budget: voller Rescan (Kontinuität mit der Wurzel-Demo) und Kandidatenliste + DLB (fairer Vergleich, wenn ILS ebenfalls Kandidatenliste + DLB nutzt).
 
-**Grenzen.** (1) Die lokale Suche muss billig sein, sonst verpufft der Vorteil der Wiederverwendung. (2) Die Störstärke ist ein Kompromiss (zu schwach: kein Fortschritt; zu stark: zu teuer je Iteration). (3) Die Annahmeregel entscheidet, wo die Kette am Ende steht, nicht nur, wie gut die beste je gefundene Tour ist. (4) Der Vorsprung vor Neustarts schrumpft mit dem Budget.
+**Grenzen.** (1) Die lokale Suche muss billig sein, sonst passen nur wenige Iterationen ins Budget. (2) Die Störstärke ist ein Kompromiss (zu stark: teuer je Iteration). (3) Die Annahmeregel entscheidet, wo die Kette am Ende steht, nicht nur, wie gut die beste je gefundene Tour ist. (4) Der Vorsprung vor Neustarts schrumpft mit dem Budget.
 
-Implementiert in `ils_kick.py` (Doppelbrücke), `ils_dlb.py` (Kandidatenliste + Don't-Look-Bits, mit dem `touched`-Kurzweg), `ils_algorithm.py` (die ILS-Schleife), `ils_tour.py` (Nachbarschaften, Abstieg, Schranke - aus der Hill-Climbing-Demo), `ils_scenario.py` (Instanzen), `ils_evaluation.py` (Kennzahlen, Sweeps, Experimente, Urteil).
+Implementiert in `ils_kick.py` (Segmenttausch), `ils_dlb.py` (Kandidatenliste + Don't-Look-Bits, mit dem `touched`-Kurzweg), `ils_algorithm.py` (die ILS-Schleife), `ils_tour.py` (Nachbarschaften, Abstieg, Schranke - aus der Hill-Climbing-Demo), `ils_scenario.py` (Instanzen), `ils_evaluation.py` (Kennzahlen, Sweeps, Experimente, Urteil).
         """
     )
 

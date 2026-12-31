@@ -37,8 +37,8 @@ DEFAULT_BUDGET = 200000
 # ab genug Neustarts holt der Neustart die Wiederverwendung ein). Gegen den vollen Rescan (die in der Wurzel-Demo gezeigte,
 # bewusst einfache Variante) gewinnt ILS bei jedem Budget deutlich - aber das ist, wie schon bei Simulated Annealing gelernt,
 # vor allem ein Beleg für den Wert von Kandidatenliste+DLB, nicht spezifisch für Iterated Local Search.
-# Störstärke-Sweep (Budget 25 Tausend): 1 Doppelbrücke 1.03 %, 2: 0.85 %, 3: 0.78 % (bestes gemessenes), 5: 0.87 %, 8: 1.11 % -
-# ein Sweet Spot bei 2-3, nicht bei 1 (dem literaturüblichen Standardwert) oder bei sehr starken Störungen.
+# Störstärke-Sweep (Budget 25 Tausend): 1 Segmenttausch 1.03 %, 2: 0.85 %, 3: 0.78 % (bestes gemessenes), 5: 0.87 %, 8: 1.11 % -
+# 1 bis 3 liegen nah beieinander, 8 ist schlechter.
 # Annahme (Budget 200 Tausend): "nur besser" beste 0.64 %/letzte 0.64 %; "immer annehmen" beste 0.67 %/letzte 14.18 % -
 # der Random Walk verlässt die guten Touren praktisch vollständig wieder, obwohl die BESTE gefundene Tour kaum schlechter ist.
 # Lokale Suche (Budget 200 Tausend): Kandidatenliste+DLB 0.64 % bei 2744 Iterationen, voller Rescan 3.58 % bei nur 12 Iterationen.
@@ -54,21 +54,21 @@ PRESETS = {
     "Kleines Budget (10 Tausend)": _preset(budget=10000),
     "Voller Rescan (langsam)": _preset(local_search="full"),
     "Immer annehmen (Random Walk)": _preset(accept="always"),
-    "Zu starke Störung (8 Doppelbrücken)": _preset(budget=10000, n_bridges=8),
-    "Kalibrierte Störung (3 Doppelbrücken)": _preset(budget=25000, n_bridges=3),
+    "Zu starke Störung (8 Segmenttausche)": _preset(budget=10000, n_bridges=8),
+    "Kalibrierte Störung (3 Segmenttausche)": _preset(budget=25000, n_bridges=3),
     "Nächster Nachbar als Start": _preset(start="nearest"),
     "Große Instanz (200 Stopps, 1 Million)": _preset(n=200, budget=1000000),
 }
 # Mittel über die fünf festen Sweep-Instanzen (Seeds 100000-100004, je drei Ketten-Seeds), Abstand zur Schranke; Hill Climbing bei gleichem Bewertungsbudget
 PRESET_HELP = {
-    "Standardfall (Voreinstellung)": "60 Stopps, Kandidatenliste + DLB, 1 Doppelbrücke, 200 Tausend Vorschläge: die beste Tour liegt im Mittel 0.64 % über der Schranke - Hill Climbing mit Neustarts über Kandidatenliste + DLB (dieselbe lokale Suche, fairer Vergleich) 0.68 %, mit vollem Rescan 4.88 %.",
+    "Standardfall (Voreinstellung)": "60 Stopps, Kandidatenliste + DLB, 1 Segmenttausch, 200 Tausend Vorschläge: die beste Tour liegt im Mittel 0.64 % über der Schranke - Hill Climbing mit Neustarts über Kandidatenliste + DLB (dieselbe lokale Suche, fairer Vergleich) 0.68 %, mit vollem Rescan 4.88 %.",
     "Kleines Budget (10 Tausend)": "Nur 10 Tausend Vorschläge: 1.36 % über der Schranke gegen 2.35 % für Hill Climbing mit Neustarts (Kandidatenliste + DLB) - der Vorsprung der Wiederverwendung ist bei knappem Budget am größten (ein voller Rescan-Abstieg braucht bei 60 Stopps allein schon rund 74 Tausend Bewertungen).",
-    "Voller Rescan (langsam)": "Dieselbe Suche wie die Wurzel-Demo (Hill Climbing), ohne Kandidatenliste: 3.58 % über der Schranke bei nur rund 12 Iterationen (200 Tausend Vorschläge) - Kandidatenliste + DLB (0.64 %, 2744 Iterationen) ist keine Nebensache, sondern die Voraussetzung, damit sich Iterated Local Search überhaupt lohnt.",
+    "Voller Rescan (langsam)": "Dieselbe Suche wie die Wurzel-Demo (Hill Climbing), ohne Kandidatenliste: 3.58 % über der Schranke bei nur rund 12 Iterationen (200 Tausend Vorschläge) - mit Kandidatenliste + DLB sind es 0.64 % bei 2744 Iterationen. Neustarts mit vollem Rescan sind mit 4.88 % noch schlechter.",
     "Immer annehmen (Random Walk)": "Jede neue Tour wird angenommen, auch schlechtere: die beste gefundene Tour bleibt fast gleich gut (0.67 % gegen 0.64 % bei 'nur besser'), aber die LETZTE Tour der Kette liegt bei 14.18 % über der Schranke - ohne die Annahmeregel verlässt die Suche die guten Touren wieder.",
-    "Zu starke Störung (8 Doppelbrücken)": "8 Doppelbrücken je Kick bei knappem Budget (10 Tausend): 1.71 % über der Schranke gegen 1.36 % bei nur einer Doppelbrücke - jede Iteration kostet mehr, es passen weniger davon ins Budget.",
-    "Kalibrierte Störung (3 Doppelbrücken)": "3 Doppelbrücken je Kick bei 25 Tausend Vorschlägen: 0.78 % über der Schranke - besser als 1 Doppelbrücke (1.03 %, der literaturübliche Standardwert) oder 8 (1.11 %): ein Sweet Spot, kein Rand.",
-    "Nächster Nachbar als Start": "Die erste Doppelbrücke vergisst die Startlösung schnell: Nächster Nachbar 0.50 % gegen zufällig 0.64 % über der Schranke - kein messbarer Unterschied (die Ketten streuen um 0.2-0.5 Prozentpunkte; ein einzelner Hill-Climbing-Abstieg endet bei 7.3 % gegen 7.9 %).",
-    "Große Instanz (200 Stopps, 1 Million)": "200 Stopps, 1 Million Vorschläge: 1.65 % über der Schranke gegen 6.53 % für Hill Climbing mit Neustarts (Kandidatenliste + DLB) bei gleichem Budget - der Vorsprung wächst mit der Instanzgröße.",
+    "Zu starke Störung (8 Segmenttausche)": "8 Segmenttausche je Kick bei knappem Budget (10 Tausend): 1.71 % über der Schranke gegen 1.36 % bei nur einem Tausch - jede Iteration kostet mehr, es passen weniger davon ins Budget.",
+    "Kalibrierte Störung (3 Segmenttausche)": "3 Segmenttausche je Kick bei 25 Tausend Vorschlägen: 0.78 % über der Schranke, 1 Tausch 1.03 %, 8 Tausche 1.11 %. 1 bis 3 liegen nah beieinander, 8 ist schlechter.",
+    "Nächster Nachbar als Start": "Nach 200 Tausend Vorschlägen ist kein Einfluss der Startlösung messbar: Nächster Nachbar 0.50 % gegen zufällig 0.64 % über der Schranke (die Ketten streuen um 0.2-0.5 Prozentpunkte; ein einzelner Hill-Climbing-Abstieg endet bei 7.3 % gegen 7.9 %).",
+    "Große Instanz (200 Stopps, 1 Million)": "200 Stopps, 1 Million Vorschläge: 1.65 % über der Schranke gegen 6.53 % für Hill Climbing mit Neustarts (Kandidatenliste + DLB) bei gleichem Budget. Bei 200 Tausend Vorschlägen wächst der Vorsprung ab 60 Stopps mit der Instanzgröße.",
 }
 # Urteile, die bei diesem Preset über verschiedene Instanzen und Ketten-Seeds vorkommen (jedes Preset wird über mehrere Instanzen x 2 Ketten gemessen)
 PRESET_EXPECTED_BANDS = {
@@ -76,8 +76,8 @@ PRESET_EXPECTED_BANDS = {
     "Kleines Budget (10 Tausend)": {"beats_hc", "comparable", "hc_wins"},
     "Voller Rescan (langsam)": {"hc_wins", "comparable"},
     "Immer annehmen (Random Walk)": {"beats_hc", "comparable"},
-    "Zu starke Störung (8 Doppelbrücken)": {"beats_hc", "comparable"},
-    "Kalibrierte Störung (3 Doppelbrücken)": {"beats_hc", "comparable"},
+    "Zu starke Störung (8 Segmenttausche)": {"beats_hc", "comparable"},
+    "Kalibrierte Störung (3 Segmenttausche)": {"beats_hc", "comparable"},
     "Nächster Nachbar als Start": {"beats_hc", "comparable", "hc_wins"},
     "Große Instanz (200 Stopps, 1 Million)": {"beats_hc", "comparable"},
 }

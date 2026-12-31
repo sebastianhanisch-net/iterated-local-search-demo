@@ -1,12 +1,13 @@
-"""Der Doppelbrücken-Zug (double bridge): die Störung von Iterated Local Search. Anders als ein zufälliger 2-opt-Zug, den der anschließende
-Abstieg sofort wieder rückgängig machen kann, lässt sich eine Doppelbrücke durch keinen einzelnen 2-opt-Zug rückgängig machen (siehe
+"""Die Störung von Iterated Local Search: ein Segmenttausch (im Code `double_bridge` genannt). Er ändert drei Kanten; die klassische Doppelbrücke der
+Literatur (Reihenfolge S1, S4, S3, S2) ändert vier. Anders als ein zufälliger 2-opt-Zug, den der anschließende
+Abstieg sofort wieder rückgängig machen kann, lässt sich der Segmenttausch durch keinen einzelnen 2-opt-Zug rückgängig machen (siehe
 tests/test_kick.py: erschöpfende Prüfung gegen alle 2-opt-Züge auf kleinen Instanzen) - das ist der eigentliche Grund, warum Iterated Local
 Search eine eigene Störung braucht und keine zufällige Nachbarschaftswahl genügt.
 
 Drei Schnittpunkte 1 <= p1 < p2 < p3 <= n-1 teilen die Tour in vier Stücke S1..S4 (S1 vorn, S4 hinten, zyklisch). Die Störung setzt sie in der
 Reihenfolge S1, S3, S2, S4 neu zusammen (Stücke S2 und S3 tauschen den Platz, ihre innere Reihenfolge bleibt erhalten). Sind BEIDE mittleren
 Stücke genau ein Knoten lang, entartet der Zug zum Tausch zweier benachbarter Knoten - das IST ein einzelner 2-opt-Zug (Segment der Länge 2
-umkehren) und widerspräche dem Zweck der Doppelbrücke. MIN_SEGMENT erzwingt deshalb eine Mindestlänge je Stück (2, wenn die Tour groß genug
+umkehren) und widerspräche dem Zweck der Störung. MIN_SEGMENT erzwingt deshalb eine Mindestlänge je Stück (2, wenn die Tour groß genug
 dafür ist, sonst 1 als Rückfall für sehr kleine Instanzen)."""
 
 import numpy as np

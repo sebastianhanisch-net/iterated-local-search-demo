@@ -1,4 +1,4 @@
-"""Iterated Local Search für eine Rundtour (TSP): ein bereits gutes lokales Optimum wird mit einer Doppelbrücke (ils_kick.double_bridge,
+"""Iterated Local Search für eine Rundtour (TSP): ein bereits gutes lokales Optimum wird mit einem Segmenttausch (ils_kick.double_bridge,
 feste Störstärke) gestört und neu abgestiegen - anders als Hill Climbing mit Neustarts wird die Tour dabei nicht weggeworfen, nur die
 Umgebung der Störung neu durchsucht. Eine Iteration = Kick + Wiederabstieg; angenommen wird die neue Tour nur, wenn sie mindestens so
 kurz wie die aktuelle ist (klassisches ILS, "better"), sonst geht es von der bisherigen Tour aus weiter. Budget = bewertete Nachbarn

@@ -81,7 +81,7 @@ def build_budget(rows):
     xs = [r["value"] for r in rows]
     fig = go.Figure()
     fig.add_trace(go.Scatter(x=xs, y=[r["gap"] for r in rows], mode="lines+markers", line=dict(color=ILS_COLOR, width=2.5), name="Iterated Local Search (beste Tour)"))
-    fig.add_trace(go.Scatter(x=xs, y=[r["dlbr"] for r in rows], mode="lines+markers", line=dict(color=DLB_COLOR, width=2.5), name="Neustarts, Kandidatenliste + DLB (fair)"))
+    fig.add_trace(go.Scatter(x=xs, y=[r["dlbr"] for r in rows], mode="lines+markers", line=dict(color=DLB_COLOR, width=2.5), name="Neustarts, Kandidatenliste + DLB"))
     fig.add_trace(go.Scatter(x=xs, y=[r["hcr"] for r in rows], mode="lines+markers", line=dict(color=HCR_COLOR, width=2.5), name="Neustarts, voller Rescan"))
     fig.add_trace(go.Scatter(x=xs, y=[r["hc"] for r in rows], mode="lines", line=dict(color=HC_COLOR, width=1.5, dash="dash"), name="ein Abstieg"))
     fig.update_xaxes(title_text="Budget (bewertete Nachbarschaften)", type="log")
